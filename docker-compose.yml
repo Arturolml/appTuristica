@@ -1,0 +1,48 @@
+version: '3.8'
+
+services:
+  # --- SERVICIO JAVA ---
+  app-turistica:
+    build: .
+    ports:
+      - "8080:8080"
+    environment:
+      - SPRING_DATASOURCE_URL=jdbc:mysql://base-de-datos:3306/mydb?useSSL=false&allowPublicKeyRetrieval=true
+      - SPRING_DATASOURCE_USERNAME=jorge
+      - SPRING_DATASOURCE_PASSWORD=ChamaPel0n
+
+    # AQUÍ ES DONDE DICES: "No arranques hasta que la DB esté sana"
+    depends_on:
+      base-de-datos:
+        condition: service_healthy
+
+  # --- SERVICIO MYSQL ---
+  base-de-datos:
+    image: mysql:8.0
+    restart: always
+    environment:
+      MYSQL_ROOT_PASSWORD: rootpassword
+      MYSQL_DATABASE: mydb
+      MYSQL_USER: jorge
+      MYSQL_PASSWORD: ChamaPel0n
+    ports:
+      - "3306:3306"
+    volumes:
+      - ./scripts/script.sql:/docker-entrypoint-initdb.d/init.sql
+      - mysql-data:/var/lib/mysql
+
+    # AQUÍ PONES EL HEALTHCHECK (Dentro de base-de-datos, al mismo nivel que image o ports)
+    healthcheck:
+      # Comando que Docker ejecuta dentro del contenedor para ver si vive
+      test: [ "CMD", "mysqladmin", "ping", "-h", "localhost" ]
+      # Cada cuánto tiempo revisa
+      interval: 5s
+      # Cuánto tiempo espera a que responda antes de considerar fallo
+      timeout: 10s
+      # Cuántas veces debe fallar para marcarlo como "unhealthy"
+      retries: 10
+      # Tiempo de gracia al inicio antes de empezar a chequear
+      start_period: 10s
+
+volumes:
+  mysql-data:
